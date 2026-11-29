@@ -167,6 +167,8 @@ def initialize_database(bind):
             "day_start": "VARCHAR(5) NOT NULL DEFAULT '07:00'",
             "night_start": "VARCHAR(5) NOT NULL DEFAULT '19:00'",
             "text_color": "VARCHAR(16) NOT NULL DEFAULT 'off'",
+            "font_size": "VARCHAR(16) NOT NULL DEFAULT 'default'",
+            "font_style": "VARCHAR(16) NOT NULL DEFAULT 'system'",
         }
 
         with bind.begin() as connection:
@@ -237,4 +239,18 @@ class UserPreference(Base):
         nullable=False,
         default="off",
         server_default="off",
+    )
+
+    font_size: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="default",
+        server_default="default",
+    )
+
+    font_style: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="system",
+        server_default="system",
     )
