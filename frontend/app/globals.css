@@ -9,6 +9,43 @@
   --red: #d9857d;
   --mono: "IBM Plex Mono", monospace;
   --sans: "Inter", Arial, sans-serif;
+  --font-scale: 1;
+  --font-family: "Inter", Arial, sans-serif;
+}
+/* FONT SIZE SETTINGS */
+
+:root[data-font-size="small"] {
+  --font-scale: 0.875;
+}
+
+:root[data-font-size="default"] {
+  --font-scale: 1;
+}
+
+:root[data-font-size="large"] {
+  --font-scale: 1.125;
+}
+
+:root[data-font-size="extra-large"] {
+  --font-scale: 1.25;
+}
+
+/* FONT STYLE SETTINGS */
+
+:root[data-font-style="system"] {
+  --font-family: system-ui, sans-serif;
+}
+
+:root[data-font-style="arial"] {
+  --font-family: Arial, sans-serif;
+}
+
+:root[data-font-style="verdana"] {
+  --font-family: Verdana, sans-serif;
+}
+
+:root[data-font-style="georgia"] {
+  --font-family: Georgia, serif;
 }
 * {
   box-sizing: border-box;
@@ -17,8 +54,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: var(--sans);
-  font-size: 13px;
+  font-family: var(--font-family);
+  font-size: calc(13px * var(--font-scale));
   -webkit-font-smoothing: antialiased;
 }
 button,
