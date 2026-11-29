@@ -37,6 +37,30 @@ const textOptions = [
   },
 ] as const;
 
+/**
+ * User can change most of their text to a different size.
+ * 
+ * Small, Default, Large, or Extra Large.
+ */
+const fontSizeOptions = [
+  { id: "small", name: "Small", description: "Smaller text throughout the website." },
+  { id: "default", name: "Default", description: "Use the standard text size." },
+  { id: "large", name: "Large", description: "Larger text throughout the website." },
+  { id: "extra-large", name: "Extra Large", description: "Significantly larger text." },
+] as const;
+
+/**
+ * User can adjust their font style.
+ * 
+ * System (default), Arial, Verdana, or Georgia.
+ */
+const fontStyleOptions = [
+  { id: "system", name: "System Default", description: "Use the device's default font." },
+  { id: "arial", name: "Arial", description: "A clean, familiar sans-serif font." },
+  { id: "verdana", name: "Verdana", description: "A spacious, readable sans-serif font." },
+  { id: "georgia", name: "Georgia", description: "A traditional serif font." },
+] as const;
+
 export default function AdjustmentsSettings() {
   const {
     preferences,
@@ -85,6 +109,80 @@ export default function AdjustmentsSettings() {
                 <small>{option.description}</small>
               </span>
               {preferences.textColor === option.id && (
+                <span className="text-color-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="settings-group">
+        <label htmlFor="font-size">Font Size</label>
+        <p className="settings-description">
+          Adjust the size of text throughout your workspace.
+        </p>
+
+        <div className="text-color-options">
+          {fontSizeOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`text-color-option ${
+                preferences.fontSize === option.id ? "selected" : ""
+              }`}
+              onClick={() =>
+                void updatePreferences({
+                  fontSize: option.id,
+                })
+              }
+              disabled={saving}
+              aria-pressed={preferences.fontSize === option.id}
+            >
+              <span>
+                <strong>{option.name}</strong>
+                <small>{option.description}</small>
+              </span>
+
+              {preferences.fontSize === option.id && (
+                <span className="text-color-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="settings-group">
+        <label htmlFor="font-style">Font Style</label>
+        <p className="settings-description">
+          Choose the typeface used throughout your workspace.
+        </p>
+
+        <div className="text-color-options">
+          {fontStyleOptions.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`text-color-option ${
+                preferences.fontStyle === option.id ? "selected" : ""
+              }`}
+              onClick={() =>
+                void updatePreferences({
+                  fontStyle: option.id,
+                })
+              }
+              disabled={saving}
+              aria-pressed={preferences.fontStyle === option.id}
+            >
+              <span>
+                <strong>{option.name}</strong>
+                <small>{option.description}</small>
+              </span>
+
+              {preferences.fontStyle === option.id && (
                 <span className="text-color-check" aria-hidden="true">
                   ✓
                 </span>
