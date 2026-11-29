@@ -30,14 +30,28 @@ export type ThemeSelection = Theme | "systematic";
 
 export type TextColor = "off" | "white" | "off-white" | "black";
 
-export type Preferences = {
-  theme: ThemeSelection;
-  dayTheme: Theme;
-  nightTheme: Theme;
-  dayStart: string;
-  nightStart: string;
-  textColor: TextColor;
-};
+export type FontSize =
+  | "small"
+  | "default"
+  | "large"
+  | "extra-large";
+
+export type FontStyle =
+  | "system"
+  | "arial"
+  | "verdana"
+  | "georgia";
+
+  export type Preferences = {
+    theme: ThemeSelection;
+    dayTheme: Theme;
+    nightTheme: Theme;
+    dayStart: string;
+    nightStart: string;
+    textColor: TextColor;
+    fontSize: FontSize;
+    fontStyle: FontStyle;
+  };
 
 type ThemeContextType = {
   preferences: Preferences;
@@ -68,6 +82,8 @@ export const DEFAULT_PREFERENCES: Preferences = {
   dayStart: "07:00",
   nightStart: "19:00",
   textColor: "off",
+  fontSize: "default",
+  fontStyle: "system",
 };
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
@@ -94,6 +110,48 @@ function isTextColor(value: unknown): value is TextColor {
     value === "white" ||
     value === "off-white" ||
     value === "black"
+  );
+}
+
+/**
+ * isFontSize() Function for Adjustments
+ * 
+ * User can pick their font size between:
+ *          - Small
+ *          - Default (Normal)
+ *          - Large
+ *          - Extra Large
+ * 
+ * @param value 
+ * @returns 
+ */
+function isFontSize(value: unknown): value is FontSize {
+  return (
+    value === "small" ||
+    value === "default" ||
+    value === "large" ||
+    value === "extra-large"
+  );
+}
+
+/**
+ * isFontStyle() Function for Adjustments
+ * 
+ * Users can adjust their font style to be different.
+ *            - System (Follows the system's default style)
+ *            - Arial Font
+ *            - Verdana Font
+ *            - Georgia Font  
+ * 
+ * @param value 
+ * @returns 
+ */
+function isFontStyle(value: unknown): value is FontStyle {
+  return (
+    value === "system" ||
+    value === "arial" ||
+    value === "verdana" ||
+    value === "georgia"
   );
 }
 
@@ -153,6 +211,8 @@ function applyPreferences(preferences: Preferences) {
 
   root.dataset.theme = actualTheme;
   root.dataset.textColor = preferences.textColor;
+  root.dataset.fontSize = preferences.fontSize;
+  root.dataset.fontStyle = preferences.fontStyle;
 }
 
 function normalizePreferences(data: Record<string, unknown>): Preferences {
@@ -180,6 +240,14 @@ function normalizePreferences(data: Record<string, unknown>): Preferences {
     textColor: isTextColor(data.text_color)
       ? data.text_color
       : DEFAULT_PREFERENCES.textColor,
+
+    fontSize: isFontSize(data.font_size)
+      ? data.font_size
+      : DEFAULT_PREFERENCES.fontSize,
+
+    fontStyle: isFontStyle(data.font_style)
+      ? data.font_style
+      : DEFAULT_PREFERENCES.fontStyle,
   };
 }
 
@@ -191,6 +259,8 @@ function toApiPreferences(preferences: Preferences) {
     day_start: preferences.dayStart,
     night_start: preferences.nightStart,
     text_color: preferences.textColor,
+    font_size: preferences.fontSize,
+    font_style: preferences.fontStyle,
   };
 }
 
