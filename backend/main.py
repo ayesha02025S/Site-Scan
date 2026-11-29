@@ -488,6 +488,20 @@ TextColor = Literal[
     "black",
 ]
 
+FontSize = Literal[
+    "small",
+    "default",
+    "large",
+    "extra-large",
+]
+
+FontStyle = Literal[
+    "system",
+    "arial",
+    "verdana",
+    "georgia",
+]
+
 class PreferencesUpdate(BaseModel):
     theme: ThemeSelection
 
@@ -507,6 +521,10 @@ class PreferencesUpdate(BaseModel):
 
     text_color: TextColor = "off"
 
+    font_size: FontSize = "default"
+
+    font_style: FontStyle = "system"
+
 @app.get("/preferences")
 def get_preferences(
     owner_id: str = Depends(require_user),
@@ -522,6 +540,8 @@ def get_preferences(
                 "day_start": "07:00",
                 "night_start": "19:00",
                 "text_color": "off",
+                "font_size": "default",
+                "font_style": "system",
             }
 
         return {
@@ -531,6 +551,8 @@ def get_preferences(
             "day_start": preference.day_start,
             "night_start": preference.night_start,
             "text_color": preference.text_color,
+            "font_size": preference.font_size,
+            "font_style": preference.font_style,
         }
 
 @app.put("/preferences")
@@ -550,6 +572,8 @@ def update_preferences(
                 day_start=payload.day_start,
                 night_start=payload.night_start,
                 text_color=payload.text_color,
+                font_size=payload.font_size,
+                font_style=payload.font_style,
             )
 
             session.add(preference)
@@ -561,6 +585,8 @@ def update_preferences(
             preference.day_start = payload.day_start
             preference.night_start = payload.night_start
             preference.text_color = payload.text_color
+            preference.font_size = payload.font_size
+            preference.font_style = payload.font_style
 
         session.commit()
         session.refresh(preference)
@@ -572,4 +598,6 @@ def update_preferences(
             "day_start": preference.day_start,
             "night_start": preference.night_start,
             "text_color": preference.text_color,
+            "font_size": preference.font_size,
+            "font_style": preference.font_style,
         }
