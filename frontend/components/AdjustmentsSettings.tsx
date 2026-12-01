@@ -104,7 +104,7 @@ export default function AdjustmentsSettings() {
               aria-pressed={preferences.textColor === option.id}
             >
               <span className={`text-color-preview ${option.id}`} />
-              <span>
+              <span className="text-color-content">
                 <strong>{option.name}</strong>
                 <small>{option.description}</small>
               </span>
@@ -119,12 +119,12 @@ export default function AdjustmentsSettings() {
       </div>
 
       <div className="settings-group">
-        <label htmlFor="font-size">Font Size</label>
+        <h3 id="font-size-heading">Font Size</h3>
         <p className="settings-description">
           Adjust the size of text throughout your workspace.
         </p>
 
-        <div className="text-color-options">
+        <div className="text-color-options" role="group" aria-labelledby="font-size-heading">
           {fontSizeOptions.map((option) => (
             <button
               key={option.id}
@@ -140,7 +140,7 @@ export default function AdjustmentsSettings() {
               disabled={saving}
               aria-pressed={preferences.fontSize === option.id}
             >
-              <span>
+              <span className="text-color-content">
                 <strong>{option.name}</strong>
                 <small>{option.description}</small>
               </span>
@@ -156,12 +156,12 @@ export default function AdjustmentsSettings() {
       </div>
 
       <div className="settings-group">
-        <label htmlFor="font-style">Font Style</label>
+        <h3 id="font-style-heading">Font Style</h3>
         <p className="settings-description">
           Choose the typeface used throughout your workspace.
         </p>
 
-        <div className="text-color-options">
+        <div className="text-color-options" role="group" aria-labelledby="font-style-heading">
           {fontStyleOptions.map((option) => (
             <button
               key={option.id}
@@ -177,7 +177,7 @@ export default function AdjustmentsSettings() {
               disabled={saving}
               aria-pressed={preferences.fontStyle === option.id}
             >
-              <span>
+              <span className="text-color-content">
                 <strong>{option.name}</strong>
                 <small>{option.description}</small>
               </span>

@@ -99,9 +99,13 @@ A page answering HTTP 401, 403, 407, 429, or 503 is not scored, because the resp
 | `GET` | `/scans/{id}` | Scan status, results, or failure reason |
 | `GET` | `/scans` | Latest 100 scans, newest first |
 | `GET` | `/scans/{id}/export` | Download a saved scan as JSON |
+| `DELETE` | `/scans/{id}` | Delete an owned report that is no longer running |
+| `GET` | `/scans/{id}/pages/{page_index}/screenshot` | Private JPEG of a captured page viewport |
 | `POST` | `/scans/{id}/explain` | Plain-language summary and top three fixes for a completed scan |
 | `GET`, `POST` | `/monitors` | List monitored websites, or add one with `{"url":"...","frequency":"daily"}` |
 | `PATCH`, `DELETE` | `/monitors/{id}` | Pause or resume with `{"active":false}`, or remove a monitor |
+| `POST` | `/monitors/{id}/scan` | Queue a monitored scan immediately |
+| `GET`, `PUT` | `/preferences` | Load or save private theme, text, font size, and font style preferences |
 | `GET` | `/notifications` | Latest 50 alerts |
 | `POST` | `/notifications/read` | Mark all alerts read |
 
@@ -133,15 +137,15 @@ Tests cover malformed links, partial scoring, URL normalization, version-aware c
 
 If your Mac reports `EMFILE` watcher errors, start the frontend with `WATCHPACK_POLLING=true npm run dev`. For a production-mode local preview, run `npm run build` followed by `npm start`.
 
-## M1 boundaries
+## Scan boundaries
 
-The scanner crawls up to 20 page attempts using breadth-first discovery of HTML links on the starting page’s final origin (scheme and host). Fragments, duplicate URLs, trailing slashes, and tracking parameters such as `utm_*` and `gclid` are deduplicated; other query strings remain distinct. Links to files such as PDFs and images are not crawled. Child pages that redirect off the origin, require access, or do not return HTML are recorded as skipped and do not use the page budget or make the crawl partial. Failed child pages are recorded without discarding successful results. A four-minute total budget bounds the scan. Scores combine evaluated checks from completed pages; failed pages are reported separately. Findings identify their source page, and exports include page summaries. JavaScript-only navigation is not discovered. The scanner follows at most five redirects, accepts HTTP/HTTPS on ports 80 and 443, and limits decoded HTML to 2 MB. Page fetching has a 25-second deadline, link checks an 8-second budget, and the browser phase a separate 35-second deadline. Static/link results remain available if the browser fails.
+The scanner crawls up to 20 page attempts using breadth-first discovery of HTML links on the starting page’s final origin (scheme and host). Fragments, duplicate URLs, trailing slashes, and tracking parameters such as `utm_*` and `gclid` are deduplicated; other query strings remain distinct. Links to files such as PDFs and images are not crawled. Child pages that redirect off the origin, require access, or do not return HTML are recorded as skipped and do not use the page budget or make the crawl partial. Failed child pages are recorded without discarding successful results. A four-minute total budget bounds the scan. Scores combine evaluated checks from completed pages; failed pages are reported separately. Findings identify their source page, and exports include page summaries. JavaScript-only navigation is not discovered. The scanner follows at most five redirects, accepts HTTP/HTTPS on ports 80 and 443, and limits decoded HTML to 2 MB. Page fetching has a 25-second deadline, link checks an 8-second budget, and the browser phase a separate 60-second deadline. Static/link results remain available if the browser fails.
 
 Browser HTTP requests are intercepted and fetched through the same public-only DNS resolver, pinning validated addresses to the connection. Every redirect is validated. Browser traffic that bypasses interception is sent to a local deny proxy; WebSockets and service workers are blocked. Resource requests are limited to GET, 80 requests, 3 MB per resource, and 15 MB total. No user cookies or credentials are forwarded; TLS checks remain enabled. Fetched page scripts execute in an isolated, sandboxed Chromium instance that is closed after each audit. Embedded frames and interaction-dependent states are outside this audit's coverage. Use container-level egress restrictions and resource limits before production deployment.
 
 Reports store scanner/scoring versions. Comparison matches normalized URLs and compares only compatible versions. Score deltas require the same evaluated check set. New rules and previously inconclusive rules are not counted as newly introduced issues. Older reports remain readable but cannot be treated as a comparable baseline; run two new scans for a valid comparison. Comparison currently uses the latest 100 saved records and operates at the check/rule level.
 
-This is a local prototype without authentication or per-user isolation. Before public deployment, add access controls, per-user rate limits, migrations, and durable workers. Full crawling, deeper browser coverage, and LLM summaries remain later milestones.
+The deployed application uses Clerk authentication and per-user ownership for reports, monitoring, notifications, and preferences. Gemini explanations and multi-page crawling are implemented. Background work and the scheduler still run in one API process; a durable shared queue and worker pool remain future infrastructure work. Render Free can sleep, so scheduled scans catch up when the service wakes. The account integration currently uses a Clerk development instance for capstone testing.
 
 ## Repository structure
 
@@ -221,3 +225,7 @@ New scans capture a bounded JPEG of each audited page’s 1280 × 900 browser vi
 Browser navigation waits for the HTML to be ready, then allows up to four seconds for remaining resources. Slow images and third-party requests no longer discard usable rendered findings. Incomplete loads remain partial, and the dashboard labels evaluated-check scores as partial instead of assigning a reassuring letter grade. A 100 on evaluated checks does not establish that unaudited checks pass. Screenshot markers are measured before and after capture; moving layouts are omitted rather than returning misplaced markers. Scanner version 3.3 starts a new comparison baseline.
 
 Rendered audits have a 60-second per-page budget within the website crawl limit. An initial screenshot is retained if later accessibility analysis times out; in that case the report explicitly leaves browser checks unverified and shows no confirmed markers.
+
+### Font adjustments
+
+The Adjustments tab saves font size and typeface per account. Small, Default, Large, and Extra Large use 0.875×, 1×, 1.125×, and 1.25× text scaling. Workspace typography uses relative units, including headings, inputs, labels, and font shorthands. Code and URL text retain their monospace treatment. Redeploy the backend after adding preference fields so its schema migration and API match the frontend.

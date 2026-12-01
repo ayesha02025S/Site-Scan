@@ -47,4 +47,8 @@ Scheduled scans run inside the backend process, so they cannot start while Rende
 
 ## Deployment status
 
-These files prepare the application for deployment. They do not create a hosting account, database, or public deployment. Record the actual frontend and backend URLs here after deployment and verification.
+Frontend: https://site-scan-liard.vercel.app/
+
+Backend: https://site-scan-api.onrender.com
+
+The project uses Vercel, Render Free, Neon PostgreSQL, and Clerk. Vercel deploys frontend commits automatically. Deploy the latest backend commit in Render after backend or database-schema changes. A green frontend deployment does not update the backend API. Preference column migrations run at backend startup.

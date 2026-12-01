@@ -1,4 +1,4 @@
-# M1 architecture
+# Current architecture
 
 ```mermaid
 flowchart LR
@@ -7,7 +7,7 @@ flowchart LR
     API --> DB[(SQLite or PostgreSQL)]
     API --> Tasks[Bounded in-process scan tasks]
     Tasks --> Resolver[Public-only DNS resolver]
-    Resolver --> Website[Single public HTML page]
+    Resolver --> Website[Up to 20 same-origin page attempts]
     Website --> Checks[13 static and link checks]
     Checks --> BrowserAudit[Sandboxed Chromium and axe-core]
     BrowserAudit --> DB
@@ -25,14 +25,14 @@ SQLAlchemy creates the initial `scans` table with an ID, requested URL, status, 
 
 ## Next milestones
 
-Add migrations and a durable Redis-backed worker before deploying multiple API processes. Add accounts and ownership before sharing an instance. Future crawling must retain the same destination restrictions. Any future LLM should explain saved deterministic findings and never invent detections or change scoring.
+Clerk accounts and owner-restricted report access are implemented. Gemini explains saved deterministic findings and does not assign scores or detect issues. Add a durable shared queue and workers before deploying multiple API processes; Redis was proposed but is not currently used. Crawl requests retain the public-destination restrictions described above.
 
 
 ## Rendered accessibility
 
-Playwright launches a fresh sandboxed Chromium instance for each audit. Browser HTTP requests are intercepted and fulfilled by aiohttp using the public-only resolver; no browser credentials are forwarded. Resource redirects are followed manually and validated. A local deny proxy rejects traffic that escapes interception, while WebSockets and service workers are blocked. Browser requests are limited to GET, 80 resources, 3 MB per resource, and 15 MB combined. The browser phase has a 35-second deadline and closes Chromium on exit.
+Playwright launches a fresh sandboxed Chromium instance for each audit. Browser HTTP requests are intercepted and fulfilled by aiohttp using the public-only resolver; no browser credentials are forwarded. Resource redirects are followed manually and validated. A local deny proxy rejects traffic that escapes interception, while WebSockets and service workers are blocked. Browser requests are limited to GET, 80 resources, 3 MB per resource, and 15 MB combined. The browser phase has a 60-second deadline and closes Chromium on exit.
 
-A pinned axe-core package installed with `npm ci` in `backend/` supplies nine selected rules. Results include pass/fail/inconclusive/not-applicable status, affected selectors, escaped HTML snippets, remediation text, and total affected-element counts. Up to 20 elements per rule are retained. The audit evaluates the main document after load plus a short settling interval; frames and later interaction states require manual review. Resource errors or script errors mark coverage partial. Confirmed violations are retained, and otherwise passing/not-applicable rules become inconclusive when rendering is incomplete. Browser unavailability preserves static results.
+A pinned axe-core package installed with `npm ci` in `backend/` supplies nine selected rules. Results include pass/fail/inconclusive/not-applicable status, affected selectors, escaped HTML snippets, remediation text, and total affected-element counts. Up to 20 elements per rule are retained. The audit evaluates the main document after HTML readiness, a bounded remaining-resource wait, and content-readiness checks; frames and later interaction states require manual review. Resource errors or script errors mark coverage partial. Confirmed violations are retained, and otherwise passing/not-applicable rules become inconclusive when rendering is incomplete. Browser unavailability preserves static results.
 
 ## Comparable reports
 
@@ -41,3 +41,7 @@ Reports carry scanner and scoring versions. Uncertain checks are excluded from s
 ## Multi-page scanning
 
 The API runs a breadth-first crawler with up to 20 page attempts and a 240-second total budget. The initial final URL determines the allowed origin. Child redirects are checked before fetching, URLs are normalized and deduplicated, and failed child pages remain visible in the saved report. Each completed page runs the existing static, link, and rendered accessibility checks. Page-qualified check IDs keep comparisons and AI recommendations tied to the correct page. Overall scores combine evaluated check weights across completed pages; failed pages do not contribute passing credit. Version 3 reports are not compared against single-page reports.
+
+## Deployed services and identity
+
+Vercel hosts the Next.js interface, Render hosts the FastAPI container, and Neon provides PostgreSQL. Clerk signs sessions; the API verifies the token signature, issuer, expiry, and authorized frontend origin before using its subject as the report owner. Scans store detailed results as JSON, alongside owner IDs, state, timestamps, and URLs. Separate tables store monitoring, notifications, and user preferences. The API scheduler runs daily/weekly scans and generates in-app alerts. Optional Resend email requires configuration. Render Free sleep delays due work until wake-up.

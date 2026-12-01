@@ -13,6 +13,8 @@ DEFAULTS = {
     "day_start": "07:00",
     "night_start": "19:00",
     "text_color": "off",
+    "font_size": "default",
+    "font_style": "system",
 }
 
 
@@ -57,6 +59,10 @@ def test_preferences_are_private_to_each_user(client):
     {"theme": "dark", "day_start": "24:00"},
     {"theme": "dark", "night_start": ""},
     {"theme": "dark", "text_color": "blue"},
+    {"theme": "dark", "font_size": "giant"},
+    {"theme": "dark", "font_style": "comic"},
+    {"theme": "dark", "font_size": None},
+    {"theme": "dark", "font_style": None},
     {},
 ])
 def test_invalid_preferences_are_rejected(client, bad):
@@ -73,8 +79,29 @@ def test_old_preferences_table_gets_new_columns(tmp_path):
         connection.execute(text("INSERT INTO user_preferences VALUES ('user_a', 'pink')"))
     initialize_database(engine)
     columns = {column["name"] for column in inspect(engine).get_columns("user_preferences")}
-    assert {"day_theme", "night_theme", "day_start", "night_start", "text_color"} <= columns
+    assert {"day_theme", "night_theme", "day_start", "night_start", "text_color", "font_size", "font_style"} <= columns
     with engine.connect() as connection:
-        row = connection.execute(text("SELECT theme, text_color FROM user_preferences")).one()
-    assert tuple(row) == ("pink", "off")
+        row = connection.execute(text("SELECT theme, text_color, font_size, font_style FROM user_preferences")).one()
+    assert tuple(row) == ("pink", "off", "default", "system")
     engine.dispose()
+
+
+@pytest.mark.parametrize("size", ["small", "default", "large", "extra-large"])
+@pytest.mark.parametrize("style", ["system", "arial", "verdana", "georgia"])
+def test_font_combinations_persist_and_stay_private(client, size, style):
+    chosen = {**DEFAULTS, "font_size": size, "font_style": style}
+    response = client.put("/preferences", json=chosen)
+    assert response.status_code == 200
+    assert response.json() == chosen
+    assert client.get("/preferences").json() == chosen
+    main.app.dependency_overrides[main.require_user] = lambda: "another_user"
+    assert client.get("/preferences").json() == DEFAULTS
+    main.app.dependency_overrides[main.require_user] = lambda: "user_a"
+    assert client.get("/preferences").json() == chosen
+
+
+def test_font_preferences_survive_application_restart(client):
+    chosen = {**DEFAULTS, "font_size": "extra-large", "font_style": "georgia"}
+    assert client.put("/preferences", json=chosen).status_code == 200
+    with TestClient(main.app) as restarted:
+        assert restarted.get("/preferences").json() == chosen
