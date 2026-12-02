@@ -487,7 +487,19 @@ async def scan_page(url, allowed_origin=None, link_cache=None):
                 else:
                     raise ScanError("The website exceeded the limit of five redirects.")
         targets, skipped = extract_link_targets(page[4], page[1])
-        links = await check_links(targets, skipped=skipped, cache=link_cache)
+        from accessibility import audit_page
+
+        jobs = [
+            asyncio.create_task(check_links(targets, skipped=skipped, cache=link_cache)),
+            asyncio.create_task(audit_page(page[1])),
+        ]
+        try:
+            links, rendered = await asyncio.gather(*jobs)
+        finally:
+            for job in jobs:
+                if not job.done():
+                    job.cancel()
+            await asyncio.gather(*jobs, return_exceptions=True)
         result = analyze(*page, links=links)
     except ScanError:
         raise
@@ -502,9 +514,6 @@ async def scan_page(url, allowed_origin=None, link_cache=None):
             "The website could not be reached. Check the address and try again."
         )
 
-    from accessibility import audit_page
-
-    rendered = await audit_page(result["final_url"])
     result["visual_audit"] = rendered.pop("visual_audit", None)
     result["rendered_accessibility"] = {
         key: value for key, value in rendered.items() if key != "checks"

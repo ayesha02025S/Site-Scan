@@ -1,0 +1,62 @@
+{
+  "scope": "Three controlled HTML pages, simulated link latency, real sandboxed Chromium and axe-core. Not a live-site or Render benchmark.",
+  "python": "3.13.13",
+  "link_delay_seconds": 0.75,
+  "median_seconds": 6.176,
+  "samples": [
+    {
+      "seconds": 6.923,
+      "pages": 3,
+      "checks": 66,
+      "coverage": {
+        "passed": 27,
+        "failed": 18,
+        "inconclusive": 0,
+        "not_applicable": 21
+      },
+      "scores": {
+        "performance": 75,
+        "accessibility": 77,
+        "security": 33
+      },
+      "screenshots": 3,
+      "finding_signature": "8eebc0539cd11ff515818c59ec2df672da8706fa1f74e5f80f4bccc61709c8fa"
+    },
+    {
+      "seconds": 6.164,
+      "pages": 3,
+      "checks": 66,
+      "coverage": {
+        "passed": 27,
+        "failed": 18,
+        "inconclusive": 0,
+        "not_applicable": 21
+      },
+      "scores": {
+        "performance": 75,
+        "accessibility": 77,
+        "security": 33
+      },
+      "screenshots": 3,
+      "finding_signature": "8eebc0539cd11ff515818c59ec2df672da8706fa1f74e5f80f4bccc61709c8fa"
+    },
+    {
+      "seconds": 6.176,
+      "pages": 3,
+      "checks": 66,
+      "coverage": {
+        "passed": 27,
+        "failed": 18,
+        "inconclusive": 0,
+        "not_applicable": 21
+      },
+      "scores": {
+        "performance": 75,
+        "accessibility": 77,
+        "security": 33
+      },
+      "screenshots": 3,
+      "finding_signature": "8eebc0539cd11ff515818c59ec2df672da8706fa1f74e5f80f4bccc61709c8fa"
+    }
+  ]
+}

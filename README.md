@@ -226,6 +226,8 @@ Browser navigation waits for the HTML to be ready, then allows up to four second
 
 Rendered audits have a 60-second per-page budget within the website crawl limit. An initial screenshot is retained if later accessibility analysis times out; in that case the report explicitly leaves browser checks unverified and shows no confirmed markers.
 
+Link checking and rendered accessibility audits run concurrently after the page HTML is validated. Pages still run sequentially, and both tasks are cleaned up if a scan fails or is cancelled. See [performance measurements](docs/performance.md) for the controlled benchmark, its limits, and reproduction instructions.
+
 ### Font adjustments
 
 The Adjustments tab saves font size and typeface per account. Small, Default, Large, and Extra Large use 0.875×, 1×, 1.125×, and 1.25× text scaling. Workspace typography uses relative units, including headings, inputs, labels, and font shorthands. Code and URL text retain their monospace treatment. Redeploy the backend after adding preference fields so its schema migration and API match the frontend.

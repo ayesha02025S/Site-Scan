@@ -228,6 +228,83 @@ def test_bounded_fetch_returns_real_analysis(monkeypatch):
     assert len(report["checks"]) == 22
 
 
+def test_link_and_browser_audits_overlap_and_preserve_results(monkeypatch):
+    import scanner
+    from accessibility import unavailable
+
+    fake_session(monkeypatch, [FakeResponse()])
+
+    async def run():
+        links_started = asyncio.Event()
+        browser_started = asyncio.Event()
+
+        async def links(*args, **kwargs):
+            links_started.set()
+            await browser_started.wait()
+            return {"found": 1, "checked": 1, "broken": [{"url": "https://example.com/missing", "status": 404}], "unverified": 0}
+
+        async def browser(url):
+            browser_started.set()
+            await links_started.wait()
+            return {**unavailable("Fixture browser result"), "visual_audit": {"status": "completed", "highlights": []}}
+
+        monkeypatch.setattr(scanner, "check_links", links)
+        monkeypatch.setattr("accessibility.audit_page", browser)
+        async with asyncio.timeout(1):
+            report = await scanner.scan_page("https://example.com/")
+        assert len(report["checks"]) == 22
+        assert next(c for c in report["checks"] if c["id"] == "broken-links")["status"] == "failed"
+        assert all(c["status"] == "inconclusive" for c in report["checks"] if c["id"].startswith("axe-"))
+        assert report["visual_audit"]["status"] == "completed"
+        assert report["scores"] == scanner.score_checks(report["checks"])[0]
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("failed_phase", ["links", "browser", None])
+def test_parallel_audits_are_cleaned_up_on_failure_or_cancellation(monkeypatch, failed_phase):
+    import scanner
+
+    fake_session(monkeypatch, [FakeResponse()])
+
+    async def run():
+        started = {phase: asyncio.Event() for phase in ("links", "browser")}
+        finished = set()
+
+        async def phase(name):
+            started[name].set()
+            try:
+                await started["browser" if name == "links" else "links"].wait()
+                if failed_phase == name:
+                    raise ScanError("Fixture phase failed")
+                await asyncio.Event().wait()
+            finally:
+                finished.add(name)
+
+        async def links(*args, **kwargs):
+            return await phase("links")
+
+        async def browser(*args, **kwargs):
+            return await phase("browser")
+
+        monkeypatch.setattr(scanner, "check_links", links)
+        monkeypatch.setattr("accessibility.audit_page", browser)
+        task = asyncio.create_task(scanner.scan_page("https://example.com/"))
+        async with asyncio.timeout(1):
+            await started["links"].wait()
+            await started["browser"].wait()
+            if failed_phase is None:
+                task.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+            else:
+                with pytest.raises(ScanError, match="Fixture phase failed"):
+                    await task
+        assert finished == {"links", "browser"}
+
+    asyncio.run(run())
+
+
 def test_https_downgrade_is_reported(monkeypatch):
     from scanner import scan_page
 
